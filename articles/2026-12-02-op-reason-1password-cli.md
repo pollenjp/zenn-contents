@@ -17,7 +17,7 @@ Claude Code のような AI エージェントに 1Password CLI (`op`) を使わ
 https://www.youtube.com/watch?v=EESn0LvTvO0
 
 :::message
-2026-12-04 時点の op-reason v0.9.1 の話。1Password の動きは公式の文書による。どちらもこの先変わるかもしれない。
+2026-12-04 時点の op-reason v0.9.1 の話 (2026-12-07 に WSL の承認範囲の記述と図を実測に合わせて修正)。1Password の動きは公式文書と実測による。どちらもこの先変わるかもしれない。
 :::
 
 ## TL;DR
@@ -32,7 +32,7 @@ https://www.youtube.com/watch?v=EESn0LvTvO0
 
 1 つ目は、何を理由に、どのアイテムを読むのかが分からないこと。エージェントが問い合わせると、1Password のアプリが承認の画面を出す。でも画面に出るのはアカウントの表示名とプロセスの名前で、Windows では、どのプロセスが頼んでも「WindowsTerminal」としか出なかった。頼んだのが人かエージェントかも分からない。それを調べて、表示したかった。
 
-2 つ目の前に、`op` を軽く紹介しておく。`op` は 1Password の CLI で、端末から 1Password のアイテムを読み書きできる。デスクトップアプリと連携させると、呼んだときに承認の画面が出て、許可すると値が返る。続けて同じ端末で 2 回目を呼ぶと、今度は画面が出ないまま値が返る。
+2 つ目の前に、`op` を軽く紹介しておく。`op` は 1Password の CLI で、端末からアイテムを読み書きできる。アプリと連携させると、呼んだときに承認の画面が出て、許可すると値が返る。続けて同じ端末で 2 回目を呼ぶと、画面が出ないまま値が返る。
 
 これを Claude Code や Codex、Antigravity のような coding agent に使わせると、人が 1 度でも許可したら、そのあとの作業は確認なしで 1Password にアクセスできてしまう。これが 2 つ目の理由。1Password の SSH agent も同じで、既定の設定だと、1 度承認すれば 1Password がロックするまで、同じアプリが同じ鍵を確認なしで使える。
 
@@ -52,27 +52,27 @@ op-reason は [GitHub で公開している](https://github.com/pollenjp/op-reas
 op --reason "staging の VM を作るのに Proxmox の API の token を読む" read "op://Private/proxmox/token"
 ```
 
-理由が無いと、ウィンドウも承認の画面も出す前に、終了コード 2 で断る (人が打つときも)。ただ人が自分で打つなら目的ははっきりしているので、op-reason を通さず `op` (WSL では `op.exe`) を直に打つのを勧めている (その承認の画面は自分で打ったと分かる)。
+理由が無いと、ウィンドウも承認の画面も出さず終了コード 2 で断る (人が打つときも)。ただ人が自分で打つなら目的は明確なので、op-reason を通さず `op` (WSL では `op.exe`) を直に打つのを勧めている (自分で打った画面だと分かる)。
 
 ![op-reason のウィンドウの略図と、真ん中に出る 1Password の承認の画面](/images/2026-12-02-op-reason-1password-cli/window.png)
 
-ウィンドウには、理由を大きく、その下に呼び手 (Claude Code とその PID、または人)・repository と branch・ディレクトリ・コマンド・読む `op://` の参照を並べた。許可や拒否のボタンは、あえて置いていない。決めるのは 1Password の画面で、ウィンドウはそのための事実を並べるだけ。なので **ウィンドウが出ていない承認の画面は拒否する**。
+ウィンドウには理由を大きく、下に呼び手 (Claude Code と PID、または人)・repository と branch・ディレクトリ・コマンド・読む `op://` の参照を並べた。許可や拒否のボタンはあえて置かず、決めるのは 1Password の画面で、ウィンドウはそのための事実を並べるだけ。なので **ウィンドウが出ていない承認の画面は拒否する**。
 
 読む参照は、引数・`op inject` のテンプレート・`op run` の env ファイルから集める。`op item get <名前>` のように名前で指すアイテムはコマンドの文字でしか分からないし、シークレットはもちろん出さない。
 
 ## 承認・記録・手引き
 
-![アニメーション: 端末 2 の呼び出し (op だけと op-reason)](/images/2026-12-02-op-reason-1password-cli/anim-approval.gif)
+![アニメーション: 同じ WSL セッション内 (tmux の別ペイン) の 2 回目 (op だけと op-reason)](/images/2026-12-02-op-reason-1password-cli/anim-approval.gif)
 
-1 回の許可がその 1 回にだけ効く分、承認の画面は呼び出しの数だけ出る。なのでエージェント向けの手引き (`op-reason --skill` で読める SKILL.md) で、要るものを少ない呼び出しにまとめるよう頼んでいる。
+1 回の許可はその 1 回限りなので、承認の画面は呼び出しの数だけ出る。そのためエージェント向け手引き (`op-reason --skill` の SKILL.md) で、要るものを少ない呼び出しにまとめるよう頼んでいる。
 
 記録は JSON Lines で、`op-reason-log` で表にして見られる。1Password のアプリにも CLI の活動の記録はあるが、理由は入らないので、理由・呼び手・読む参照・結果まで残すようにした。シークレットと token は書かない。
 
-手引きには「拒否や時間切れのあとは打ち直さず、ユーザーに聞く」とも書いた。打ち直すたびに承認の画面がまた出て、何度も見せられた人は中身を読まずに許可するようになり、ウィンドウの出ていない画面は拒否する、という決まりが守れなくなるから。
+手引きには「拒否や時間切れのあとは打ち直さずユーザーに聞く」とも書いた。打ち直すたびに画面がまた出て、何度も見せられた人は中身を読まず許可するようになり、ウィンドウの無い画面は拒否する決まりが守れなくなるから。
 
 ## SSH の鍵
 
-1Password の SSH agent の承認の画面には、アプリと鍵しか出ない。承認を覚える単位は「設定 → 開発者」の「新しいものごとに承認を求める」で選び、アプリごとやターミナルのタブごとなら 1 度の許可でロックまで後の署名が全部通り、リクエストごとなら署名のたびに画面が出て、この設定で ansible を流すと、タスクとホストごとに新しくつなぐので 1 回の実行で何十回も出る。
+1Password の SSH agent の承認画面にはアプリと鍵しか出ない。「設定 → 開発者」の「新しいものごとに承認を求める」がアプリやターミナルのタブごとなら 1 度の許可でロックまで後の署名が全部通り、リクエストごとなら署名のたびに画面が出る。ansible だとタスクとホストごとに新しくつなぐので、1 回で何十回も出る。
 
 ![ssh・git・ansible は op-reason の中継を通り、署名だけが op-reason のウィンドウで決まるのを待つ](/images/2026-12-02-op-reason-1password-cli/relay.png)
 
@@ -86,19 +86,21 @@ ansible のように署名が続く使い方には、この組み合わせを勧
 - 1Password: 「新しいものごとに承認を求める」を「アプリケーションおよびターミナルセッション」に (「アプリケーション」だと、中継と同じ端末のプログラムから直につなぐ ssh が確認なしで通る)
 - WSL の ansible: `ansible_ssh_executable=op-reason-ssh` にして、理由は `OPREASON_SSH_REASON` で渡す
 
-これで 1 回の ansible の実行に、ウィンドウは 1 つで済むようにした。答えは既定で 60 分効く (設定ウィンドウで変えられる)。1Password を「リクエスト」にしている人には、署名のたびに 1Password の画面で決める `show-only` も用意した。
+これで 1 回の ansible にウィンドウは 1 つで済むようにした。答えは既定で 60 分効く (設定ウィンドウで変えられる)。1Password を「リクエスト」にしている人向けに、署名のたびに 1Password の画面で決める `show-only` も用意した。
 
 ## 裏の仕組み
 
-呼び出しごとに承認を出すには、承認がどこに結ばれるかを知る必要があった。1Password の文書によると、承認は session credential という印で見分け、Windows ではそれを CLI を呼び出したプロセスの PID と起動時刻から作る。狙いは承認を 1 つの端末に絞ること。承認は 10 分使わなければ切れ (使うたびに延びる)、長くても 12 時間、アプリをロックすると全部消える。
+1Password の文書によると、承認は session credential で見分け、Windows では CLI を呼び出した親プロセスの PID と起動時刻から作る。狙いは承認を 1 端末に絞ること。承認は 10 分使わなければ切れ (使うたびに延びる)、最長 12 時間、ロックすると全部消える。
 
-![端末 A の 2 回目は画面なしで値が出て、別の端末 B では画面がまた出るシーケンス図](/images/2026-12-02-op-reason-1password-cli/second-call-seq.png)
+![端末 A の 2 回目は画面なしで、別の端末 B では画面がまた出るシーケンス図](/images/2026-12-02-op-reason-1password-cli/second-call-seq.png)
 
-つまり承認は `op` を起こした親に付き、同じ親から起こした 2 回目は画面が出ない。どれが同じ親になるかはエージェントの作りや使い方で変わるので、op-reason は呼ぶたびに Windows で新しい `op-reason.exe` を起こし、その子として `op.exe` を起こして、終わったら `op.exe signout --all` で閉じるようにした。WSL からの呼び出しも、Windows の新しい `op-reason.exe` に渡している (Linux 側の CLI はデスクトップアプリと連携できず、WSL のどの `op.exe` も同じ wslhost の子で、承認が端末をまたぐため)。
+つまり承認は `op` を起こした親に付き、同じ親からの 2 回目は画面が出ない。WSL は Linux の CLI が Windows アプリと連携できず `op.exe` を呼ぶ。別々に開いた WSL 端末どうしは親 (`wsl.exe`) が別で漏れないが、同一 WSL セッション内の後続呼び出し・サブシェル・AI エージェント (Linux 側でサブシェルを挟んでも親の `wsl.exe` は同じ) や、tmux・herdr・systemd 配下など親 (`wsl.exe` / `wslhost.exe`) を共有するペイン間では引き継がれる。
+
+そこで op-reason は WSL からを含め、呼ぶたびに Windows で新しい `op-reason.exe` を起こし、その子で `op.exe` を実行し、終了後に `op.exe signout --all` で閉じるようにした。
 
 ## 入れ方と限界
 
-GitHub の Release に、Linux の静的な実行ファイル (x86_64・aarch64) と Windows の zip がある。WSL で使うなら両方を同じ版で入れる。Nix なら `nix profile install github:pollenjp/op-reason`。Windows 側には、CLI との連携を入れた 1Password のデスクトップアプリと `op.exe` も要る。
+GitHub の Release に Linux の静的バイナリ (x86_64・aarch64) と Windows の zip がある。WSL なら両方を同じ版で入れる。Nix なら `nix profile install github:pollenjp/op-reason`。Windows 側には CLI 連携を入れた 1Password アプリと `op.exe` も要る。
 
 限界もある。
 
