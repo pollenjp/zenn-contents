@@ -28,6 +28,8 @@ https://www.youtube.com/watch?v=EESn0LvTvO0
 - SSH の鍵も、1Password の SSH agent の前の中継が、呼び出しごとに聞く
 - **ウィンドウが見せるのは事実で証明ではないので、「op-reason のウィンドウが出ていない承認の画面は拒否する」が決まり**
 
+https://github.com/pollenjp/op-reason
+
 ## 作った理由
 
 1 つ目は、何を理由に、どのアイテムを読むのかが分からないこと。エージェントが問い合わせると、1Password のアプリが承認の画面を出す。でも画面に出るのはアカウントの表示名とプロセスの名前で、Windows では、どのプロセスが頼んでも「WindowsTerminal」としか出なかった。頼んだのが人かエージェントかも分からない。それを調べて、表示したかった。
